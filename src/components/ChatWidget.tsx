@@ -3,6 +3,7 @@ import { MessageCircle, Send, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { Markdown } from "@/components/CmsArticle";
 import { useSiteSettings } from "@/components/SiteShell";
+import { chatApi } from "@/integrations/api/chat.api";
 
 type Msg = { id: string; role: string; content: string };
 const KEY = "fundingmate-chat";
@@ -33,8 +34,8 @@ export function ChatWidget() {
   async function sync() {
     const s = state.current;
     if (!s?.id) return;
-    const r = await fetch(`/api/chat?id=${s.id}&token=${encodeURIComponent(s.token)}`);
-    if (r.ok) { const j = await r.json(); setMsgs(j.messages); if (j.handoverLabel) setHandoverLabel(j.handoverLabel); }
+    try { const j = await chatApi.read(s.id, s.token); setMsgs(j.messages); if (j.handoverLabel) setHandoverLabel(j.handoverLabel); }
+    catch { /* Keep the current chat visible if a background refresh fails. */ }
   }
 
   useEffect(() => { state.current = loadState(); sync(); }, []);
@@ -55,8 +56,7 @@ export function ChatWidget() {
     const win = window.open("", "_blank");
     let ref = s.id.slice(0, 6).toUpperCase();
     try {
-      const r = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "whatsapp", conversationId: s.id, token: s.token }) });
-      const j = await r.json().catch(() => ({}));
+      const j = await chatApi.handover({ conversationId: s.id, token: s.token });
       if (j.ref) ref = j.ref;
     } catch { /* still open WhatsApp */ }
     const firstAsk = msgs.find((m) => m.role === "user")?.content.slice(0, 200) ?? "";
@@ -73,22 +73,10 @@ export function ChatWidget() {
     setInput(""); setErr(null); setBusy(true);
     setMsgs((m) => [...m, { id: `u${Date.now()}`, role: "user", content: text }, { id: "pending", role: "assistant", content: "" }]);
     try {
-      const res = await fetch("/api/chat", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ conversationId: state.current.id, token: state.current.token, message: text, page: loc.pathname }) });
-      const cid = res.headers.get("X-Conversation-Id");
-      if (cid) { state.current.id = cid; localStorage.setItem(KEY, JSON.stringify(state.current)); }
-      if (!res.ok) { const j = await res.json().catch(() => ({})); throw new Error(j.error ?? "FundingMate is unavailable right now."); }
-      if (!res.body) throw new Error("Chat response was empty. Please try again.");
-      const reader = res.body.getReader();
-      const dec = new TextDecoder();
-      let acc = "";
-      for (;;) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        acc += dec.decode(value, { stream: true });
-        setMsgs((m) => m.map((x) => (x.id === "pending" ? { ...x, content: acc } : x)));
-      }
-      if (!acc) setMsgs((m) => m.filter((x) => x.id !== "pending"));
-      else setMsgs((m) => m.map((x) => (x.id === "pending" ? { ...x, id: `a${Date.now()}` } : x)));
+      const result = await chatApi.send({ conversationId: state.current.id, token: state.current.token, message: text, page: loc.pathname });
+      state.current.id = result.conversationId;
+      localStorage.setItem(KEY, JSON.stringify(state.current));
+      setMsgs((m) => [...m.filter((x) => x.id !== "pending"), ...(result.assistantMessage ? [{ id: `a${Date.now()}`, role: result.status === "agent" ? "system" : "assistant", content: result.assistantMessage }] : [])]);
     } catch (e) {
       setMsgs((m) => m.filter((x) => x.id !== "pending"));
       setErr(e instanceof Error ? e.message : "Something went wrong.");

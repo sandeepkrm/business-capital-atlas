@@ -21,6 +21,10 @@ npm i
 npm run dev
 ```
 
+### Laravel API
+
+The backend lives in [`backend/`](backend/README.md). For local full-stack development, configure root `API_URL` and `VITE_API_URL` to the Laravel API (default `http://localhost:8000`), copy `backend/.env.example`, set MySQL 8 credentials, then run `php artisan migrate --seed` and `php artisan serve` from `backend/`. See [API v1 documentation](docs/api-v1.md) and the [migration inventory](docs/supabase-migration-inventory.md).
+
 ## Built with
 
 - TanStack Start

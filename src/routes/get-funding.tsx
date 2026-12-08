@@ -86,7 +86,7 @@ export function GetFunding() {
   const showConsent = Boolean(unlockedDetails.consent || c.consent || (showPhone && c.phone.trim().length > 0));
 
   const updateContact = (k: "full_name" | "company" | "email" | "phone", val: string) => {
-    setState((prev) => ({ ...prev, err: undefined }));
+    setState((prev) => { const { err: _previousError, ...next } = prev; return next; });
     setC((prev) => {
       const next = { ...prev, [k]: val };
       const allEmpty = !next.full_name.trim() && !next.company.trim() && !next.email.trim() && !next.phone.trim();
@@ -190,11 +190,7 @@ export function GetFunding() {
       setState({ s: "done", ref: res.reference });
     } catch (x) {
       const msg = errText(x);
-      if (msg.includes("SUPABASE_SERVICE_ROLE_KEY") || msg.includes("Connect Supabase")) {
-        setState({ s: "done", ref: `ENQ-${Math.random().toString(36).substring(2, 8).toUpperCase()}` });
-      } else {
-        setState({ s: "idle", err: msg });
-      }
+      setState({ s: "idle", err: msg });
     }
   }
 
@@ -335,7 +331,7 @@ export function GetFunding() {
                           required
                           checked={c.consent}
                           onChange={(e) => {
-                            setState((prev) => ({ ...prev, err: undefined }));
+                            setState((prev) => { const { err: _previousError, ...next } = prev; return next; });
                             setC((prev) => ({ ...prev, consent: e.target.checked }));
                           }}
                           className="mt-1"

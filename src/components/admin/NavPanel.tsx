@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDelete, adminList, adminSave } from "@/integrations/api/admin.api";
 
 type Row = { id: string; menu: string; section: string | null; label: string; href: string; sort_order: number; visible: boolean };
 const input = "w-full rounded-lg border bg-background px-2 py-1.5 text-sm";
@@ -9,7 +9,7 @@ export function NavPanel() {
   const [msg, setMsg] = useState<string | null>(null);
 
   async function load() {
-    const { data } = await supabase.from("nav_items").select("*").order("sort_order");
+    const data = await adminList<Row>("navigation");
     setRows((data ?? []) as Row[]);
   }
   useEffect(() => { load(); }, []);
@@ -17,17 +17,17 @@ export function NavPanel() {
   const update = (id: string, patch: Partial<Row>) => setRows((r) => r.map((x) => (x.id === id ? { ...x, ...patch } : x)));
 
   async function save(r: Row) {
-    const { error } = await supabase.from("nav_items").update({ menu: r.menu, section: r.section || null, label: r.label, href: r.href, sort_order: r.sort_order, visible: r.visible }).eq("id", r.id);
-    setMsg(error ? error.message : `Saved “${r.label}”.`);
+    try { await adminSave("navigation", { menu: r.menu, section: r.section || null, label: r.label, href: r.href, sort_order: r.sort_order, visible: r.visible }, r.id); setMsg(`Saved “${r.label}”.`); }
+    catch (error) { setMsg(error instanceof Error ? error.message : "Could not save menu item."); }
   }
   async function add() {
     const max = Math.max(0, ...rows.map((r) => r.sort_order)) + 1;
-    await supabase.from("nav_items").insert({ menu: "Resources", label: "New link", href: "/", sort_order: max });
+    await adminSave("navigation", { menu: "Resources", label: "New link", href: "/", sort_order: max, visible: true });
     load();
   }
   async function remove(id: string) {
     if (!confirm("Remove this menu item?")) return;
-    await supabase.from("nav_items").delete().eq("id", id);
+    await adminDelete("navigation", id);
     load();
   }
 

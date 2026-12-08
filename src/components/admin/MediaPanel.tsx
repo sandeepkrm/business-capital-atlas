@@ -1,13 +1,6 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-
-export async function uploadMedia(file: File): Promise<string> {
-  const safe = file.name.toLowerCase().replace(/[^a-z0-9.]+/g, "-");
-  const path = `${Date.now()}-${safe}`;
-  const { error } = await supabase.storage.from("cms-media").upload(path, file, { contentType: file.type, upsert: false });
-  if (error) throw error;
-  return `/media/${path}`;
-}
+import { adminRequest } from "@/integrations/api/client";
+import { uploadMedia } from "@/integrations/api/media.api";
 
 export function MediaPanel() {
   const [files, setFiles] = useState<{ name: string }[]>([]);
@@ -15,8 +8,8 @@ export function MediaPanel() {
   const [msg, setMsg] = useState<string | null>(null);
 
   async function load() {
-    const { data } = await supabase.storage.from("cms-media").list("", { limit: 200, sortBy: { column: "created_at", order: "desc" } });
-    setFiles((data ?? []).filter((f) => f.name !== ".emptyFolderPlaceholder"));
+    const { data } = await adminRequest<{ data: { name: string }[] }>("/media");
+    setFiles(data);
   }
   useEffect(() => { load(); }, []);
 
@@ -30,7 +23,7 @@ export function MediaPanel() {
 
   async function remove(name: string) {
     if (!confirm("Delete this image? Pages using it will show a broken image.")) return;
-    await supabase.storage.from("cms-media").remove([name]);
+    await adminRequest(`/media/${encodeURIComponent(name)}`, { method: "DELETE" });
     load();
   }
 

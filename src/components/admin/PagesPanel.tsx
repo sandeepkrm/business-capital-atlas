@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useCallback, useEffect, useState } from "react";
+import { adminDelete, adminList, adminSave } from "@/integrations/api/admin.api";
 import { Markdown } from "@/components/CmsArticle";
 import { services, type Service } from "@/lib/services";
 import { facts } from "@/lib/menu";
-import { uploadMedia } from "./MediaPanel";
+import { uploadMedia } from "@/integrations/api/media.api";
 
 type Row = {
   id?: string; kind: "page" | "post"; slug: string; title: string; seo_title: string | null; seo_description: string | null;
@@ -33,24 +33,25 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
   const [msg, setMsg] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
 
-  async function load() {
-    const { data } = await supabase.from("cms_pages").select("*").eq("kind", kind).order("updated_at", { ascending: false });
+  const load = useCallback(async () => {
+    const data = await adminList<Row>(`pages?kind=${kind}`);
     setRows((data ?? []) as Row[]);
-  }
-  useEffect(() => { load(); setEdit(null); }, [kind]);
+  }, [kind]);
+  useEffect(() => { void load(); setEdit(null); }, [kind, load]);
 
   async function save() {
     if (!edit) return;
     if (!edit.title || !edit.slug) { setMsg("Title and URL slug are required."); return; }
     const row = { ...edit, slug: slugify(edit.slug), published_at: edit.published ? edit.published_at ?? new Date().toISOString() : edit.published_at };
     for (const k of ["seo_title", "seo_description", "eyebrow", "excerpt", "hero_image_url", "category", "author"] as const) if (!row[k]) row[k] = null;
-    const { data, error } = row.id ? await supabase.from("cms_pages").update(row).eq("id", row.id).select().single() : await supabase.from("cms_pages").insert(row).select().single();
-    if (error) { setMsg(error.message.includes("duplicate") ? "That URL slug is already used." : error.message); return; }
+    let data: Row;
+    try { data = await adminSave<Row>("pages", row as unknown as Record<string, unknown>, row.id); }
+    catch (error) { const message = error instanceof Error ? error.message : "Save failed."; setMsg(message.includes("unique") ? "That URL slug is already used." : message); return; }
     setEdit(data as Row); setMsg("Saved."); load();
   }
   async function remove(id: string) {
     if (!confirm("Delete this permanently?")) return;
-    await supabase.from("cms_pages").delete().eq("id", id);
+    await adminDelete("pages", id);
     setEdit(null); load();
   }
   async function onHero(e: React.ChangeEvent<HTMLInputElement>) {

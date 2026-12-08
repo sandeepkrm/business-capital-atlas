@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDelete, adminList, adminSave } from "@/integrations/api/admin.api";
 import { services } from "@/lib/services";
-import { uploadMedia } from "./MediaPanel";
+import { uploadMedia } from "@/integrations/api/media.api";
 
 type Row = { id?: string; name: string; logo_url: string | null; description: string | null; products: string[]; rate_from: string | null; min_amount: string | null; max_amount: string | null; term: string | null; speed: string | null; apply_url: string | null; featured: boolean; visible: boolean; sort_order: number; source_url: string | null; checked_at: string | null; relationship: string };
 const input = "w-full rounded-lg border bg-background px-3 py-2 text-sm";
@@ -13,7 +13,7 @@ export function LendersPanel() {
   const [msg, setMsg] = useState<string | null>(null);
 
   async function load() {
-    const { data } = await supabase.from("lenders").select("*").order("sort_order");
+    const data = await adminList<Row>("lenders");
     setRows((data ?? []) as Row[]);
   }
   useEffect(() => { load(); }, []);
@@ -24,13 +24,12 @@ export function LendersPanel() {
     if (edit.apply_url && !/^https:\/\//.test(edit.apply_url)) { setMsg("Application link must start with https://"); return; }
     const row = { ...edit };
     for (const k of ["logo_url", "description", "rate_from", "min_amount", "max_amount", "term", "speed", "apply_url", "source_url", "checked_at"] as const) if (!row[k]) row[k] = null;
-    const { data, error } = row.id ? await supabase.from("lenders").update(row).eq("id", row.id).select().single() : await supabase.from("lenders").insert(row).select().single();
-    if (error) { setMsg(error.message); return; }
-    setEdit(data as Row); setMsg("Saved."); load();
+    try { const data = await adminSave<Row>("lenders", row as unknown as Record<string, unknown>, row.id); setEdit(data); setMsg("Saved."); load(); }
+    catch (error) { setMsg(error instanceof Error ? error.message : "Could not save lender."); }
   }
   async function remove(id: string) {
     if (!confirm("Delete this lender?")) return;
-    await supabase.from("lenders").delete().eq("id", id); setEdit(null); load();
+    await adminDelete("lenders", id); setEdit(null); load();
   }
   async function onLogo(e: React.ChangeEvent<HTMLInputElement>) {
     const f = e.target.files?.[0];

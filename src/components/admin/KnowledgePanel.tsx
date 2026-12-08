@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { adminDelete, adminList, adminSave } from "@/integrations/api/admin.api";
 import { field } from "@/components/EnquiryForm";
 
 type K = { id: string; kind: string; title: string; content: string; active: boolean };
@@ -7,17 +7,17 @@ type K = { id: string; kind: string; title: string; content: string; active: boo
 export function KnowledgePanel() {
   const [rows, setRows] = useState<K[]>([]);
   const [draft, setDraft] = useState({ kind: "faq", title: "", content: "" });
-  const load = () => supabase.from("chatbot_knowledge").select("id, kind, title, content, active").order("created_at").then(({ data }) => setRows(data ?? []));
+  const load = () => adminList<K>("knowledge").then((data) => setRows((data ?? []) as K[]));
   useEffect(() => { load(); }, []);
 
   async function add(e: React.FormEvent) {
     e.preventDefault();
     if (!draft.title.trim() || !draft.content.trim()) return;
-    await supabase.from("chatbot_knowledge").insert(draft);
+    await adminSave("knowledge", { ...draft, active: true });
     setDraft({ kind: "faq", title: "", content: "" }); load();
   }
-  async function update(r: K) { await supabase.from("chatbot_knowledge").update({ title: r.title, content: r.content, active: r.active, updated_at: new Date().toISOString() }).eq("id", r.id); load(); }
-  async function remove(id: string) { if (confirm("Delete this entry?")) { await supabase.from("chatbot_knowledge").delete().eq("id", id); load(); } }
+  async function update(r: K) { await adminSave("knowledge", { title: r.title, content: r.content, active: r.active }, r.id); load(); }
+  async function remove(id: string) { if (confirm("Delete this entry?")) { await adminDelete("knowledge", id); load(); } }
 
   return (
     <div className="space-y-6">

@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { useCallback, useEffect, useState } from "react";
+import { adminList, adminSave } from "@/integrations/api/admin.api";
 
 type Table = "enquiries" | "partner_applications";
 type Row = { id: string; full_name: string; company: string | null; email: string; created_at: string; status: string; funding_purpose?: string | null; partner_type?: string | null; amount?: string | null; [k: string]: unknown };
@@ -11,22 +11,19 @@ export function LeadsPanel({ table }: { table: Table }) {
   const [open, setOpen] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
 
-  async function load() {
-    const { data, error } = await supabase.from(table).select("*").order("created_at", { ascending: false });
-    if (error) setError(error.message); else setRows(data ?? []);
-  }
+  const load = useCallback(async () => {
+    try { setRows(await adminList<Row>(table === "partner_applications" ? "partner-applications" : table) as Row[]); setError(null); }
+    catch (error) { setError(error instanceof Error ? error.message : "Could not load records."); }
+  }, [table]);
   useEffect(() => {
     load();
-    if (table !== "enquiries") return;
-    const ch = supabase.channel(`leads-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "enquiries" }, () => load())
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, [table]);
+    const timer = window.setInterval(() => { void load(); }, 8000);
+    return () => window.clearInterval(timer);
+  }, [load]);
 
   async function setStatus(id: string, status: string) {
-    await supabase.from(table).update({ status }).eq("id", id);
-    load();
+    try { await adminSave(table === "partner_applications" ? "partner-applications" : table, { status }, id); await load(); }
+    catch (error) { setError(error instanceof Error ? error.message : "Could not update status."); }
   }
 
   function exportCsv() {

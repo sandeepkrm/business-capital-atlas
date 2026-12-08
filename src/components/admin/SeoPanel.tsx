@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { adminList } from "@/integrations/api/admin.api";
+import { authApi } from "@/integrations/api/auth.api";
 import { guides } from "@/lib/guides";
 import { services } from "@/lib/services";
 
@@ -19,8 +20,8 @@ export function SeoPanel() {
   const [msg, setMsg] = useState<string | null>(null);
 
   async function load() {
-    const { data } = await supabase.from("seo_overrides").select("path, title, description, og_image_url, noindex");
-    setRows(Object.fromEntries((data ?? []).map((r) => [r.path, r as Row])));
+    const data = await adminList<Row>("seo");
+    setRows(Object.fromEntries(((data ?? []) as Row[]).map((r) => [r.path, r])));
   }
   useEffect(() => { load(); }, []);
 
@@ -28,12 +29,12 @@ export function SeoPanel() {
 
   async function save() {
     if (!editing) return;
-    const { error } = await supabase.from("seo_overrides").upsert({ ...editing, title: editing.title || null, description: editing.description || null, og_image_url: editing.og_image_url || null });
-    setMsg(error ? error.message : `Saved SEO for ${editing.path}`);
+    try { await authApi.admin("/seo", { method: "PUT", body: JSON.stringify({ ...editing, title: editing.title || null, description: editing.description || null, og_image_url: editing.og_image_url || null }) }); setMsg(`Saved SEO for ${editing.path}`); }
+    catch (error) { setMsg(error instanceof Error ? error.message : "Could not save SEO settings."); }
     setEditing(null); load();
   }
   async function reset(path: string) {
-    await supabase.from("seo_overrides").delete().eq("path", path);
+    await authApi.admin("/seo", { method: "DELETE", body: JSON.stringify({ path }) });
     setMsg(`Reset ${path} to default.`); load();
   }
 

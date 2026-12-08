@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { adminList, adminSave } from "@/integrations/api/admin.api";
 import { field } from "@/components/EnquiryForm";
 
 const fields = [
@@ -17,7 +17,8 @@ export function CompanyPanel() {
   const [msg, setMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.from("site_settings").select("*").eq("id", 1).maybeSingle().then(({ data }) => {
+    adminList<Record<string, unknown>>("company").then((result) => {
+      const data = result as Record<string, unknown> | null;
       if (!data) return;
       const { social: s, ...rest } = data as Record<string, unknown>;
       setV(Object.fromEntries(Object.entries(rest).map(([k, x]) => [k, (x as string) ?? ""])));
@@ -29,8 +30,8 @@ export function CompanyPanel() {
     e.preventDefault();
     const row: Record<string, unknown> = { id: 1, social, updated_at: new Date().toISOString() };
     for (const [k] of fields) row[k] = v[k]?.trim() || null;
-    const { error } = await supabase.from("site_settings").upsert(row as never);
-    setMsg(error ? error.message : "Saved. Company information appears on Legal and About; history and services appear on About.");
+    try { await adminSave("company", row); setMsg("Saved. Company information appears on Legal and About; history and services appear on About."); }
+    catch (error) { setMsg(error instanceof Error ? error.message : "Could not save company information."); }
   }
 
   return (

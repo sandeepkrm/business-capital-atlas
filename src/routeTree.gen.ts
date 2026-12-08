@@ -27,8 +27,6 @@ import { Route as LegalRouteImport } from './routes/legal'
 import { Route as LendersRouteImport } from './routes/lenders'
 import { Route as PartnersRouteImport } from './routes/partners'
 import { Route as SitemapDotxmlRouteImport } from './routes/sitemap[.]xml'
-import { Route as ApiAdvisorRouteImport } from './routes/api/advisor'
-import { Route as ApiChatRouteImport } from './routes/api/chat'
 import { Route as BlogIndexRouteImport } from './routes/blog.index'
 import { Route as BlogSlugRouteImport } from './routes/blog.$slug'
 import { Route as GuidesIndexRouteImport } from './routes/guides.index'
@@ -126,16 +124,6 @@ const SitemapDotxmlRoute = SitemapDotxmlRouteImport.update({
   path: '/sitemap.xml',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiAdvisorRoute = ApiAdvisorRouteImport.update({
-  id: '/api/advisor',
-  path: '/api/advisor',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiChatRoute = ApiChatRouteImport.update({
-  id: '/api/chat',
-  path: '/api/chat',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const BlogIndexRoute = BlogIndexRouteImport.update({
   id: '/blog/',
   path: '/blog/',
@@ -181,8 +169,6 @@ export interface FileRoutesByFullPath {
   '/lenders': typeof LendersRoute
   '/partners': typeof PartnersRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/api/advisor': typeof ApiAdvisorRoute
-  '/api/chat': typeof ApiChatRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/media/$': typeof MediaSplatRoute
@@ -208,8 +194,6 @@ export interface FileRoutesByTo {
   '/lenders': typeof LendersRoute
   '/partners': typeof PartnersRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/api/advisor': typeof ApiAdvisorRoute
-  '/api/chat': typeof ApiChatRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/media/$': typeof MediaSplatRoute
@@ -236,8 +220,6 @@ export interface FileRoutesById {
   '/lenders': typeof LendersRoute
   '/partners': typeof PartnersRoute
   '/sitemap.xml': typeof SitemapDotxmlRoute
-  '/api/advisor': typeof ApiAdvisorRoute
-  '/api/chat': typeof ApiChatRoute
   '/blog/$slug': typeof BlogSlugRoute
   '/guides/$slug': typeof GuidesSlugRoute
   '/media/$': typeof MediaSplatRoute
@@ -265,8 +247,6 @@ export interface FileRouteTypes {
     | '/lenders'
     | '/partners'
     | '/sitemap.xml'
-    | '/api/advisor'
-    | '/api/chat'
     | '/blog/$slug'
     | '/guides/$slug'
     | '/media/$'
@@ -292,8 +272,6 @@ export interface FileRouteTypes {
     | '/lenders'
     | '/partners'
     | '/sitemap.xml'
-    | '/api/advisor'
-    | '/api/chat'
     | '/blog/$slug'
     | '/guides/$slug'
     | '/media/$'
@@ -319,8 +297,6 @@ export interface FileRouteTypes {
     | '/lenders'
     | '/partners'
     | '/sitemap.xml'
-    | '/api/advisor'
-    | '/api/chat'
     | '/blog/$slug'
     | '/guides/$slug'
     | '/media/$'
@@ -347,8 +323,6 @@ export interface RootRouteChildren {
   LendersRoute: typeof LendersRoute
   PartnersRoute: typeof PartnersRoute
   SitemapDotxmlRoute: typeof SitemapDotxmlRoute
-  ApiAdvisorRoute: typeof ApiAdvisorRoute
-  ApiChatRoute: typeof ApiChatRoute
   BlogSlugRoute: typeof BlogSlugRoute
   GuidesSlugRoute: typeof GuidesSlugRoute
   MediaSplatRoute: typeof MediaSplatRoute
@@ -484,20 +458,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SitemapDotxmlRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/advisor': {
-      id: '/api/advisor'
-      path: '/api/advisor'
-      fullPath: '/api/advisor'
-      preLoaderRoute: typeof ApiAdvisorRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/chat': {
-      id: '/api/chat'
-      path: '/api/chat'
-      fullPath: '/api/chat'
-      preLoaderRoute: typeof ApiChatRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/blog/': {
       id: '/blog/'
       path: '/blog'
@@ -555,8 +515,6 @@ const rootRouteChildren: RootRouteChildren = {
   LendersRoute: LendersRoute,
   PartnersRoute: PartnersRoute,
   SitemapDotxmlRoute: SitemapDotxmlRoute,
-  ApiAdvisorRoute: ApiAdvisorRoute,
-  ApiChatRoute: ApiChatRoute,
   BlogSlugRoute: BlogSlugRoute,
   GuidesSlugRoute: GuidesSlugRoute,
   MediaSplatRoute: MediaSplatRoute,

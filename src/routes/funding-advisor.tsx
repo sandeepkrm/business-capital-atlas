@@ -4,6 +4,7 @@ import { useState } from "react";
 import { field } from "@/components/EnquiryForm";
 import { Page, PageHero, RiskNotice, seo } from "@/components/SiteShell";
 import { getService } from "@/lib/services";
+import { advisorApi } from "@/integrations/api/advisor.api";
 
 const crumbs = [{ name: "AI Funding Advisor", path: "/funding-advisor" }];
 
@@ -35,10 +36,7 @@ function Advisor() {
     if (form.needs.trim().length < 10) { setError("Please describe what you need funding for in a little more detail."); return; }
     setLoading(true); setError(null); setResult(null);
     try {
-      const res = await fetch("/api/advisor", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) });
-      const json = await res.json();
-      if (!res.ok) throw new Error(json.error ?? "Something went wrong.");
-      setResult(json);
+      setResult(await advisorApi.run(form));
     } catch (err) {
       setError(err instanceof Error ? err.message : "Something went wrong.");
     } finally {

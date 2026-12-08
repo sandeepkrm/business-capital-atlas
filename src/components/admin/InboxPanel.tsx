@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { chatApi } from "@/integrations/api/chat.api";
 import { field } from "@/components/EnquiryForm";
 
 type Convo = { id: string; status: string; page: string | null; created_at: string; last_message_at: string };
@@ -11,30 +11,23 @@ export function InboxPanel() {
   const [msgs, setMsgs] = useState<Msg[]>([]);
   const [reply, setReply] = useState("");
 
-  const loadConvos = () => supabase.from("chat_conversations").select("id, status, page, created_at, last_message_at").order("last_message_at", { ascending: false }).limit(200).then(({ data }) => setConvos(data ?? []));
-  const loadMsgs = (id: string) => supabase.from("chat_messages").select("*").eq("conversation_id", id).order("created_at").then(({ data }) => setMsgs(data ?? []));
+  const loadConvos = () => chatApi.conversations().then(({ data }) => setConvos(data)).catch(() => undefined);
+  const loadMsgs = (id: string) => chatApi.messages(id).then(({ data }) => setMsgs(data)).catch(() => undefined);
 
   useEffect(() => {
     loadConvos();
-    const ch = supabase.channel(`inbox-${Math.random().toString(36).slice(2)}`)
-      .on("postgres_changes", { event: "*", schema: "public", table: "chat_conversations" }, () => loadConvos())
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "chat_messages" }, (p) => {
-        const m = p.new as Msg;
-        setMsgs((cur) => (cur[0]?.conversation_id === m.conversation_id || cur.length === 0) && !cur.some((x) => x.id === m.id) ? [...cur, m].filter((x) => x.conversation_id === m.conversation_id) : cur);
-        loadConvos();
-      })
-      .subscribe();
-    return () => { supabase.removeChannel(ch); };
-  }, []);
+    const timer = window.setInterval(() => { void loadConvos(); if (active) void loadMsgs(active); }, 3000);
+    return () => window.clearInterval(timer);
+  }, [active]);
   useEffect(() => { if (active) loadMsgs(active); }, [active]);
 
   const current = convos.find((c) => c.id === active);
-  async function setStatus(status: string) { if (active) { await supabase.from("chat_conversations").update({ status }).eq("id", active); loadConvos(); } }
+  async function setStatus(status: string) { if (active) { await chatApi.status(active, status); loadConvos(); } }
   async function send(e: React.FormEvent) {
     e.preventDefault();
     if (!active || !reply.trim()) return;
-    const { error } = await supabase.from("chat_messages").insert({ conversation_id: active, role: "agent", content: reply.trim() });
-    if (!error) { setReply(""); if (current?.status !== "agent") setStatus("agent"); }
+    await chatApi.reply(active, reply.trim());
+    setReply(""); await Promise.all([loadMsgs(active), loadConvos()]);
   }
 
   return (

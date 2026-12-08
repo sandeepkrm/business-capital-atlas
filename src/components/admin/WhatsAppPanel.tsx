@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { ArrowDown, BookOpen, Bot, MessageCircle, Save, Users } from 'lucide-react';
-import { supabase } from '@/integrations/supabase/client';
+import { adminList, adminSave } from '@/integrations/api/admin.api';
 import { Button } from '@/components/ui/button';
 import { field } from '@/components/EnquiryForm';
 const knowledgeOptions: [string, string][] = [['faq', 'FAQs / approved answers'], ['guide', 'Funding guides'], ['settings', 'Bot behaviour']];
@@ -10,15 +10,15 @@ export function WhatsAppPanel() {
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
   useEffect(() => {
-    supabase.from('whatsapp_flow_settings').select('*').eq('id', 1).maybeSingle().then(({ data, error }) => {
-      if (error) setMessage(error.message);
+    adminList<typeof flow>('whatsapp-flow').then((result) => {
+      const data = result as typeof flow | null;
       if (data) setFlow({ ai_enabled: data.ai_enabled, knowledge_kinds: data.knowledge_kinds, handover_message: data.handover_message, team_message: data.team_message });
-    });
+    }).catch((error) => setMessage(error instanceof Error ? error.message : 'Could not load flow settings.'));
   }, []);
   async function save() {
     setBusy(true);
-    const { error } = await supabase.from('whatsapp_flow_settings').upsert({ id: 1, ...flow, updated_at: new Date().toISOString() });
-    setMessage(error ? error.message : 'Flow saved. Applies to the next website chat message.');
+    try { await adminSave('whatsapp-flow', { id: 1, ...flow, updated_at: new Date().toISOString() }); setMessage('Flow saved. Applies to the next website chat message.'); }
+    catch (error) { setMessage(error instanceof Error ? error.message : 'Could not save flow settings.'); }
     setBusy(false);
   }
   return <div className="max-w-3xl space-y-6">
