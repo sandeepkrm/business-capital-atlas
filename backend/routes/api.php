@@ -27,12 +27,7 @@ Route::prefix('v1')->group(function () {
     Route::post('/chat/handover', [ChatController::class, 'handover'])->middleware('throttle:10,1');
 
     Route::middleware(['auth:sanctum', EnsureStaff::class])->prefix('admin')->group(function () {
-        Route::get('/{resource}', [AdminController::class, 'index']);
-        Route::post('/{resource}', [AdminController::class, 'store']);
-        Route::put('/seo', [AdminController::class, 'upsertSeo']);
-        Route::delete('/seo', [AdminController::class, 'deleteSeo']);
-        Route::put('/{resource}/{id}', [AdminController::class, 'update']);
-        Route::delete('/{resource}/{id}', [AdminController::class, 'destroy']);
+        // Register fixed endpoints before the catch-all resource routes below.
         Route::post('/media', [MediaController::class, 'upload']);
         Route::get('/media', [MediaController::class, 'index']);
         Route::delete('/media/{name}', [MediaController::class, 'destroy'])->where('name', '[^/]+');
@@ -40,5 +35,11 @@ Route::prefix('v1')->group(function () {
         Route::get('/chat/conversations/{id}/messages', [ChatController::class, 'staffMessages']);
         Route::patch('/chat/conversations/{id}', [ChatController::class, 'staffStatus']);
         Route::post('/chat/conversations/{id}/messages', [ChatController::class, 'staffReply']);
+        Route::put('/seo', [AdminController::class, 'upsertSeo']);
+        Route::delete('/seo', [AdminController::class, 'deleteSeo']);
+        Route::get('/{resource}', [AdminController::class, 'index']);
+        Route::post('/{resource}', [AdminController::class, 'store']);
+        Route::put('/{resource}/{id}', [AdminController::class, 'update']);
+        Route::delete('/{resource}/{id}', [AdminController::class, 'destroy']);
     });
 });

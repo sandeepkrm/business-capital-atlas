@@ -7,6 +7,8 @@ use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use Tests\TestCase;
 
 class ApiMigrationTest extends TestCase
@@ -47,6 +49,22 @@ class ApiMigrationTest extends TestCase
         $id=Enquiry::firstOrFail()->id;
         $this->deleteJson('/api/v1/admin/enquiries/'.$id)->assertOk();
         $this->assertDatabaseCount('enquiries',0);
+    }
+
+    public function test_admin_media_upload_list_and_delete_routes_are_reachable(): void
+    {
+        Storage::fake('local');
+        $admin = User::create(['name' => 'Admin', 'email' => 'media-admin@example.com', 'password' => 'a-secure-password']);
+        UserRole::create(['user_id' => $admin->id, 'role' => 'admin']);
+        $this->actingAs($admin);
+
+        $upload = $this->post('/api/v1/admin/media', ['file' => UploadedFile::fake()->image('hero.png')]);
+        $upload->assertCreated()->assertJsonStructure(['path', 'url']);
+
+        $name = basename($upload->json('path'));
+        $this->getJson('/api/v1/admin/media')->assertOk()->assertJsonCount(1, 'data');
+        $this->deleteJson('/api/v1/admin/media/'.$name)->assertOk()->assertJson(['ok' => true]);
+        $this->getJson('/api/v1/admin/media')->assertOk()->assertJsonCount(0, 'data');
     }
 
     public function test_visitor_chat_is_token_scoped_and_paused_ai_saves_the_staff_acknowledgement(): void

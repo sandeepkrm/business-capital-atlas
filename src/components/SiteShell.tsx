@@ -1,7 +1,7 @@
 import { Link, useLoaderData } from "@tanstack/react-router";
 import logo from "@/assets/logo.png";
 import type { NavItem, SeoOverride, SiteSettings } from "@/lib/cms.functions";
-import { ChevronDown, Facebook, Instagram, Linkedin, Menu, Twitter, X, Youtube } from "lucide-react";
+import { ChevronDown, Facebook, Instagram, Linkedin, Mail, Menu, MessageCircle, Phone, Twitter, X, Youtube } from "lucide-react";
 
 export function useSiteSettings(): SiteSettings | null {
   const data = useLoaderData({ from: "__root__", structuralSharing: false }) as { settings?: SiteSettings | null } | undefined;
@@ -143,6 +143,7 @@ export function RiskNotice({ variant = "full" }: { variant?: "full" | "compact" 
 export function Footer() {
   const st = useSiteSettings();
   const legal = [st?.company_name, st?.company_number && `Company no. ${st.company_number}`, st?.registered_address && `Registered office: ${st.registered_address}`, st?.fca_number && `FCA FRN ${st.fca_number}${st.fca_status ? ` (${st.fca_status})` : ""}`].filter(Boolean).join(" · ");
+  const whatsapp = (st?.social?.["whatsapp"] ?? "").replace(/\D/g, "");
   return (
     <footer className="bg-ink text-ink-foreground">
       <div className="container-x grid gap-10 py-16 md:grid-cols-7">
@@ -150,6 +151,31 @@ export function Footer() {
           <div className="inline-block rounded-xl bg-card p-3"><Logo className="h-10" /></div>
           <p className="mt-3 max-w-sm text-sm opacity-70">Business funding, made clearer. Helping UK businesses understand their finance options and connect with suitable funding routes.</p>
           <SocialLinks className="mt-5" />
+          {(st?.phone || st?.email || whatsapp) && (
+            <ul className="mt-5 space-y-2 text-sm opacity-70">
+              {st?.phone && (
+                <li>
+                  <a href={`tel:${st.phone.replace(/[^\d+]/g, "")}`} className="inline-flex items-center gap-2 hover:opacity-100">
+                    <Phone className="h-4 w-4 shrink-0" aria-hidden="true" />{st.phone}
+                  </a>
+                </li>
+              )}
+              {st?.email && (
+                <li>
+                  <a href={`mailto:${st.email}`} className="inline-flex items-center gap-2 hover:opacity-100">
+                    <Mail className="h-4 w-4 shrink-0" aria-hidden="true" />{st.email}
+                  </a>
+                </li>
+              )}
+              {whatsapp && (
+                <li>
+                  <a href={`https://wa.me/${whatsapp}`} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 hover:opacity-100">
+                    <MessageCircle className="h-4 w-4 shrink-0" aria-hidden="true" />WhatsApp +{whatsapp}
+                  </a>
+                </li>
+              )}
+            </ul>
+          )}
         </div>
         <div className="grid gap-6 sm:grid-cols-3 md:col-span-3">
           {loanGroups.map((g) => (

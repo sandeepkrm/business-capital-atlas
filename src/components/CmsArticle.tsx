@@ -21,7 +21,7 @@ export function CmsArticle({ page, crumbs, showRisk, children }: { page: CmsPage
       <PageHero eyebrow={page.eyebrow ?? page.category ?? undefined} title={page.title} intro={page.excerpt ?? undefined} crumbs={crumbs}>
         {(page.author || date) && <p className="mt-6 text-sm opacity-70">{[page.author, date].filter(Boolean).join(" · ")}</p>}
       </PageHero>
-      <article className="container-x max-w-3xl py-12">
+      <article className="container-x max-w-5xl py-12 text-justify">
         {page.hero_image_url && <img src={page.hero_image_url} alt={page.title} className="mb-10 aspect-[16/9] w-full rounded-3xl object-cover" />}
         <Markdown>{page.body}</Markdown>
         {showRisk && <div className="mt-12"><RiskNotice /></div>}
