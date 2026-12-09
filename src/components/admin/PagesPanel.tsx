@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ExternalLink, Pencil, Plus, Trash2, X } from "lucide-react";
 import { adminDelete, adminList, adminSave } from "@/integrations/api/admin.api";
-import { Markdown } from "@/components/CmsArticle";
+import { MarkdownEditor } from "./MarkdownEditor";
 import { services, type Service } from "@/lib/services";
 import { facts } from "@/lib/menu";
 import { uploadMedia } from "@/integrations/api/media.api";
+import type { CmsCtaConfig, CmsFaq, CmsHeroConfig, CmsSection } from "@/lib/cms-types";
+import { DEFAULT_CTA, DEFAULT_HERO, DEFAULT_SECTION_COLOR } from "@/lib/cms-defaults";
+import { safeHexColor } from "@/lib/cms-utils";
+import { CtaEditor, FaqEditor, HeroActionsEditor, SectionsEditor } from "./PageBuilderFields";
 import {
   Badge,
   Card,
@@ -35,6 +39,10 @@ type Row = {
   author: string | null;
   published: boolean;
   published_at: string | null;
+  hero?: CmsHeroConfig | null;
+  cta?: CmsCtaConfig | null;
+  faqs?: CmsFaq[] | null;
+  sections?: CmsSection[] | null;
   updated_at?: string;
 };
 
@@ -54,7 +62,77 @@ const empty = (kind: Row["kind"]): Row => ({
   author: kind === "post" ? "FundingCompany team" : "",
   published: false,
   published_at: null,
+  hero: { ...DEFAULT_HERO, highlights: [...DEFAULT_HERO.highlights] },
+  cta: { ...DEFAULT_CTA },
+  faqs: [],
+  sections: [],
 });
+
+const cleanText = (value?: string | null): string | null => {
+  const trimmed = (value ?? "").trim();
+  return trimmed || null;
+};
+
+function normalizeHero(hero?: CmsHeroConfig | null): CmsHeroConfig {
+  return {
+    primary_label: cleanText(hero?.primary_label),
+    primary_url: cleanText(hero?.primary_url),
+    secondary_label: cleanText(hero?.secondary_label),
+    secondary_url: cleanText(hero?.secondary_url),
+    highlights: (hero?.highlights ?? []).map((item) => item.trim()).filter(Boolean),
+  };
+}
+
+function normalizeCta(cta?: CmsCtaConfig | null): CmsCtaConfig {
+  return {
+    eyebrow: cleanText(cta?.eyebrow),
+    heading: cleanText(cta?.heading),
+    description: cleanText(cta?.description),
+    button_label: cleanText(cta?.button_label),
+    button_url: cleanText(cta?.button_url),
+  };
+}
+
+function normalizeFaqs(faqs?: CmsFaq[] | null): CmsFaq[] {
+  return (faqs ?? [])
+    .map((faq) => ({
+      question: (faq.question ?? "").trim(),
+      answer: (faq.answer ?? "").trim(),
+    }))
+    .filter((faq) => faq.question && faq.answer);
+}
+
+function normalizeSections(sections?: CmsSection[] | null): CmsSection[] {
+  return (sections ?? [])
+    .map((section) => ({
+      eyebrow: cleanText(section.eyebrow),
+      heading: cleanText(section.heading),
+      content: cleanText(section.content),
+      image_url: cleanText(section.image_url),
+      background_color: safeHexColor(section.background_color, DEFAULT_SECTION_COLOR),
+      image_position: section.image_position === "left" ? ("left" as const) : ("right" as const),
+      cta_label: cleanText(section.cta_label),
+      cta_url: cleanText(section.cta_url),
+    }))
+    .filter((section) => section.heading || section.content || section.image_url);
+}
+
+function withPageDefaults(row: Row): Row {
+  const hero = row.hero
+    ? {
+        ...DEFAULT_HERO,
+        ...row.hero,
+        highlights: row.hero.highlights ?? [...DEFAULT_HERO.highlights],
+      }
+    : { ...DEFAULT_HERO, highlights: [...DEFAULT_HERO.highlights] };
+  return {
+    ...row,
+    hero,
+    cta: { ...DEFAULT_CTA, ...(row.cta ?? {}) },
+    faqs: row.faqs ?? [],
+    sections: row.sections ?? [],
+  };
+}
 
 const slugify = (s: string) =>
   s
@@ -89,9 +167,6 @@ function serviceToMarkdown(s: Service) {
     "",
     "## Costs, repayments and risks",
     s.costs,
-    "",
-    "## Frequently asked questions",
-    ...s.faqs.map((q) => `### ${q.q}\n\n${q.a}\n`),
   ].join("\n");
 }
 
@@ -100,7 +175,6 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
   const [edit, setEdit] = useState<Row | null>(null);
   const [msg, setMsg] = useState<string | null>(null);
   const [listMsg, setListMsg] = useState<string | null>(null);
-  const [preview, setPreview] = useState(false);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("all");
   const [sort, setSort] = useState("updated");
@@ -122,7 +196,6 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
     void load();
     setEdit(null);
     setSlugEdited(false);
-    setPreview(false);
     setTemplate("");
     setMsg(null);
   }, [kind, load]);
@@ -156,16 +229,14 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
   function startNew() {
     setEdit(empty(kind));
     setSlugEdited(false);
-    setPreview(false);
     setTemplate("");
     setMsg(null);
     setListMsg(null);
   }
 
   function startEdit(row: Row) {
-    setEdit(row);
+    setEdit(withPageDefaults(row));
     setSlugEdited(true);
-    setPreview(false);
     setMsg(null);
     setListMsg(null);
   }
@@ -173,7 +244,6 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
   function closeEditor() {
     setEdit(null);
     setMsg(null);
-    setPreview(false);
   }
 
   async function save() {
@@ -188,6 +258,10 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
       published_at: edit.published
         ? (edit.published_at ?? new Date().toISOString().slice(0, 19).replace("T", " "))
         : edit.published_at,
+      hero: normalizeHero(edit.hero),
+      cta: normalizeCta(edit.cta),
+      faqs: normalizeFaqs(edit.faqs),
+      sections: normalizeSections(edit.sections),
     };
     for (const k of [
       "seo_title",
@@ -210,7 +284,6 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
     setListMsg(`Saved “${data.title || row.title}”.`);
     setEdit(null);
     setMsg(null);
-    setPreview(false);
     void load();
   }
 
@@ -234,17 +307,6 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
     }
   }
 
-  async function onBodyImage(e: React.ChangeEvent<HTMLInputElement>) {
-    const f = e.target.files?.[0];
-    if (!f || !edit) return;
-    try {
-      const url = await uploadMedia(f);
-      setEdit({ ...edit, body: `${edit.body}\n\n![${f.name}](${url})\n` });
-    } catch (err) {
-      setMsg(err instanceof Error ? err.message : "Upload failed");
-    }
-  }
-
   function importService(slug: string) {
     const s = services.find((x) => x.slug === slug);
     if (!s || !edit) return;
@@ -258,6 +320,7 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
       seo_title: s.title,
       seo_description: s.description,
       body: serviceToMarkdown(s),
+      faqs: s.faqs.map((faq) => ({ question: faq.q, answer: faq.a })),
     });
   }
 
@@ -612,41 +675,37 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
                 </div>
               </section>
 
-              <section>
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm font-medium">
-                  <span>Content (Markdown: ## heading, **bold**, - list, [link](/contact))</span>
-                  <span className="flex gap-2">
-                    <label className="cursor-pointer rounded-full border bg-card px-3 py-1 font-semibold hover:bg-secondary">
-                      Insert image
-                      <input
-                        type="file"
-                        accept="image/*"
-                        className="hidden"
-                        onChange={onBodyImage}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      onClick={() => setPreview(!preview)}
-                      className="rounded-full border bg-card px-3 py-1 font-semibold hover:bg-secondary"
-                    >
-                      {preview ? "Edit" : "Preview"}
-                    </button>
-                  </span>
+              <MarkdownEditor
+                label="Content"
+                value={edit.body}
+                rows={18}
+                onChange={(body) => setEdit({ ...edit, body })}
+                onError={setMsg}
+              />
+
+              <div className="space-y-4">
+                <div>
+                  <h4 className="font-display text-base font-semibold">Page sections</h4>
+                  <p className="mt-1 text-xs text-muted-foreground">
+                    Build the rest of the page: hero actions, a full-width CTA, FAQs and any number
+                    of alternating image/content sections.
+                  </p>
                 </div>
-                {preview ? (
-                  <div className="mt-2 min-h-64 rounded-xl border bg-background p-4">
-                    <Markdown>{edit.body}</Markdown>
-                  </div>
-                ) : (
-                  <textarea
-                    rows={18}
-                    className={`${inputCls} mt-2 font-mono`}
-                    value={edit.body}
-                    onChange={(e) => setEdit({ ...edit, body: e.target.value })}
-                  />
-                )}
-              </section>
+                <HeroActionsEditor
+                  value={edit.hero ?? {}}
+                  onChange={(hero) => setEdit({ ...edit, hero })}
+                />
+                <CtaEditor value={edit.cta ?? {}} onChange={(cta) => setEdit({ ...edit, cta })} />
+                <FaqEditor
+                  value={edit.faqs ?? []}
+                  onChange={(faqs) => setEdit({ ...edit, faqs })}
+                />
+                <SectionsEditor
+                  value={edit.sections ?? []}
+                  onChange={(sections) => setEdit({ ...edit, sections })}
+                  onError={setMsg}
+                />
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 border-t px-5 py-4">

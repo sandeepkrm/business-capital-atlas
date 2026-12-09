@@ -27,6 +27,42 @@ class ApiMigrationTest extends TestCase
         $this->getJson('/api/v1/lenders?product=business-loans')->assertOk()->assertJsonCount(1,'data')->assertJsonPath('data.0.name','Visible lender');
     }
 
+    public function test_page_builder_json_is_returned_publicly_and_saved_from_admin(): void
+    {
+        $page = CmsPage::create([
+            'kind' => 'page', 'slug' => 'builder', 'title' => 'Builder page', 'body' => 'Body copy',
+            'published' => true,
+            'hero' => ['primary_label' => 'Start now', 'primary_url' => '/contact', 'highlights' => ['No obligation']],
+            'cta' => ['heading' => 'Ready to talk?', 'button_label' => 'Enquire', 'button_url' => '/contact'],
+            'faqs' => [['question' => 'Is it free?', 'answer' => 'Yes, enquiring is free.']],
+            'sections' => [['heading' => 'More detail', 'content' => 'Section copy', 'background_color' => '#FFFFFF', 'image_position' => 'left']],
+        ]);
+
+        $this->getJson('/api/v1/pages/page/builder')
+            ->assertOk()
+            ->assertJsonPath('data.hero.primary_label', 'Start now')
+            ->assertJsonPath('data.faqs.0.question', 'Is it free?')
+            ->assertJsonPath('data.sections.0.image_position', 'left');
+
+        $admin = User::create(['name' => 'Page Admin', 'email' => 'pages@example.com', 'password' => 'a-secure-password']);
+        UserRole::create(['user_id' => $admin->id, 'role' => 'admin']);
+
+        $this->actingAs($admin)->putJson('/api/v1/admin/pages/'.$page->id, [
+            'kind' => 'page', 'slug' => 'builder', 'title' => 'Builder page', 'body' => 'Body copy',
+            'hero' => ['primary_label' => 'Apply', 'primary_url' => '/contact', 'highlights' => ['Free to enquire']],
+            'cta' => ['heading' => 'Ready now?', 'button_label' => 'Talk to us', 'button_url' => '/contact'],
+            'faqs' => [['question' => 'Can I apply?', 'answer' => 'Yes, online.']],
+            'sections' => [['heading' => 'Updated section', 'content' => 'Updated copy', 'background_color' => '#101D35', 'image_position' => 'right']],
+        ])->assertOk()
+            ->assertJsonPath('data.hero.primary_label', 'Apply')
+            ->assertJsonPath('data.cta.heading', 'Ready now?')
+            ->assertJsonPath('data.sections.0.background_color', '#101D35');
+
+        $fresh = $page->fresh();
+        $this->assertSame('Can I apply?', $fresh->faqs[0]['question']);
+        $this->assertSame('Updated section', $fresh->sections[0]['heading']);
+    }
+
     public function test_public_form_creates_record_only_after_validation(): void
     {
         $this->postJson('/api/v1/enquiries',['full_name'=>'A Business Owner','email'=>'owner@example.com','consent'=>true])

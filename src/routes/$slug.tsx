@@ -3,6 +3,7 @@ import { useState } from "react";
 import { ArrowRight, Check, Clock, PoundSterling, ShieldCheck, CalendarRange } from "lucide-react";
 import { Calculator } from "@/components/Calculator";
 import { CmsArticle } from "@/components/CmsArticle";
+import { faqJsonLd } from "@/lib/cms-utils";
 import { Breadcrumbs, CtaBand, Page, RiskNotice, seo } from "@/components/SiteShell";
 import { getCmsPage, listLenders } from "@/lib/cms.functions";
 import { LenderList } from "@/components/LenderList";
@@ -21,7 +22,8 @@ export const Route = createFileRoute("/$slug")({
   },
   head: ({ loaderData, matches }) => {
     const cms = loaderData?.cms;
-    if (cms)
+    if (cms) {
+      const faq = faqJsonLd(cms.faqs);
       return seo({
         matches,
         title: cms.seo_title || `${cms.title} | FundingCompany`,
@@ -29,7 +31,9 @@ export const Route = createFileRoute("/$slug")({
         path: `/${cms.slug}`,
         image: cms.hero_image_url,
         crumbs: [{ name: cms.title, path: `/${cms.slug}` }],
+        jsonLd: faq ? [faq] : [],
       });
+    }
     const s = loaderData?.s;
     if (!s)
       return {

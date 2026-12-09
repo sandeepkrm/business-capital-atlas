@@ -93,7 +93,32 @@ class AdminController extends Controller
     {
         $rules = match ($resource) {
             'enquiries', 'partner-applications' => ['status' => 'required|string|max:100'],
-            'pages' => ['kind' => ($partial ? 'sometimes|' : '') . 'required|in:page,post', 'slug' => ($partial ? 'sometimes|' : '') . 'required|string|max:200', 'title' => ($partial ? 'sometimes|' : '') . 'required|string', 'seo_title' => 'nullable|string', 'seo_description' => 'nullable|string', 'eyebrow' => 'nullable|string', 'excerpt' => 'nullable|string', 'body' => ($partial ? 'sometimes|' : '') . 'required|string', 'hero_image_url' => 'nullable|string', 'category' => 'nullable|string', 'author' => 'nullable|string', 'published' => 'boolean', 'published_at' => 'nullable|date'],
+            'pages' => [
+                'kind' => ($partial ? 'sometimes|' : '') . 'required|in:page,post',
+                'slug' => ($partial ? 'sometimes|' : '') . 'required|string|max:200',
+                'title' => ($partial ? 'sometimes|' : '') . 'required|string',
+                'seo_title' => 'nullable|string', 'seo_description' => 'nullable|string',
+                'eyebrow' => 'nullable|string', 'excerpt' => 'nullable|string',
+                'body' => ($partial ? 'sometimes|' : '') . 'required|string',
+                'hero_image_url' => 'nullable|string', 'category' => 'nullable|string', 'author' => 'nullable|string',
+                'published' => 'boolean', 'published_at' => 'nullable|date',
+                'hero' => 'nullable|array',
+                'hero.primary_label' => 'nullable|string|max:120', 'hero.primary_url' => 'nullable|string|max:1000',
+                'hero.secondary_label' => 'nullable|string|max:120', 'hero.secondary_url' => 'nullable|string|max:1000',
+                'hero.highlights' => 'nullable|array|max:8', 'hero.highlights.*' => 'nullable|string|max:120',
+                'cta' => 'nullable|array',
+                'cta.eyebrow' => 'nullable|string|max:120', 'cta.heading' => 'nullable|string|max:300',
+                'cta.description' => 'nullable|string|max:1000', 'cta.button_label' => 'nullable|string|max:120',
+                'cta.button_url' => 'nullable|string|max:1000',
+                'faqs' => 'nullable|array|max:50',
+                'faqs.*.question' => 'nullable|string|max:500', 'faqs.*.answer' => 'nullable|string|max:5000',
+                'sections' => 'nullable|array|max:24',
+                'sections.*.eyebrow' => 'nullable|string|max:120', 'sections.*.heading' => 'nullable|string|max:300',
+                'sections.*.content' => 'nullable|string|max:20000', 'sections.*.image_url' => 'nullable|string|max:1000',
+                'sections.*.background_color' => ['nullable', 'string', 'regex:/^#([0-9a-fA-F]{3}|[0-9a-fA-F]{6})$/'],
+                'sections.*.image_position' => 'nullable|in:left,right',
+                'sections.*.cta_label' => 'nullable|string|max:120', 'sections.*.cta_url' => 'nullable|string|max:1000',
+            ],
             'navigation' => ['menu' => ($partial ? 'sometimes|' : '') . 'required|string', 'section' => 'nullable|string', 'label' => ($partial ? 'sometimes|' : '') . 'required|string', 'href' => ($partial ? 'sometimes|' : '') . 'required|string', 'sort_order' => 'integer', 'visible' => 'boolean'],
             'seo' => ['path' => ($partial ? 'sometimes|' : '') . 'required|string|max:255', 'title' => 'nullable|string', 'description' => 'nullable|string', 'og_image_url' => 'nullable|string', 'noindex' => 'boolean'],
             'lenders' => ['name' => ($partial ? 'sometimes|' : '') . 'required|string', 'logo_url' => 'nullable|string', 'description' => 'nullable|string', 'products' => 'required|array', 'rate_from' => 'nullable|string', 'min_amount' => 'nullable|string', 'max_amount' => 'nullable|string', 'term' => 'nullable|string', 'speed' => 'nullable|string', 'apply_url' => 'nullable|string', 'featured' => 'boolean', 'visible' => 'boolean', 'sort_order' => 'integer', 'source_url' => 'nullable|string', 'checked_at' => 'nullable|date', 'relationship' => 'required|in:unconfirmed,public_listing,partner'],
@@ -106,7 +131,7 @@ class AdminController extends Controller
     }
     private function encodeJson(array $data): array
     {
-        foreach (['products', 'social', 'knowledge_kinds'] as $key) if (isset($data[$key]) && is_array($data[$key])) $data[$key] = json_encode($data[$key], JSON_THROW_ON_ERROR);
+        foreach (['products', 'social', 'knowledge_kinds', 'hero', 'cta', 'faqs', 'sections'] as $key) if (isset($data[$key]) && is_array($data[$key])) $data[$key] = json_encode($data[$key], JSON_THROW_ON_ERROR);
         return $data;
     }
     private function decodeJson(string $resource, mixed $row): mixed
@@ -116,6 +141,7 @@ class AdminController extends Controller
             'lenders' => ['products'],
             'company' => ['social'],
             'whatsapp-flow' => ['knowledge_kinds'],
+            'pages' => ['hero', 'cta', 'faqs', 'sections'],
             default => []
         };
         foreach ($fields as $field) if (is_string($row->{$field} ?? null)) $row->{$field} = json_decode($row->{$field}, true) ?? [];
