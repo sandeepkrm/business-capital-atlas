@@ -250,28 +250,32 @@ export function SeoPanel() {
           }
         />
 
-        <Toolbar>
-          <SearchInput
-            value={q}
-            onChange={setQ}
-            placeholder="Filter paths… (e.g. /blog or /business-loans)"
-          />
-          <FilterSelect
-            label="Show"
-            value={filter}
-            onChange={setFilter}
-            options={[
-              { value: "all", label: "All paths" },
-              { value: "custom", label: "Customised only" },
-              { value: "default", label: "Using defaults" },
-            ]}
-          />
-        </Toolbar>
+        {!editing && (
+          <>
+            <Toolbar>
+              <SearchInput
+                value={q}
+                onChange={setQ}
+                placeholder="Filter paths… (e.g. /blog or /business-loans)"
+              />
+              <FilterSelect
+                label="Show"
+                value={filter}
+                onChange={setFilter}
+                options={[
+                  { value: "all", label: "All paths" },
+                  { value: "custom", label: "Customised only" },
+                  { value: "default", label: "Using defaults" },
+                ]}
+              />
+            </Toolbar>
 
-        {listMsg && (
-          <p role="status" className="mx-4 mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">
-            {listMsg}
-          </p>
+            {listMsg && (
+              <p role="status" className="mx-4 mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">
+                {listMsg}
+              </p>
+            )}
+          </>
         )}
 
         {editing && (
@@ -390,14 +394,18 @@ export function SeoPanel() {
           </div>
         )}
 
-        <DataTable
-          columns={columns}
-          rows={pager.visible}
-          getKey={(p) => p}
-          empty="No paths match this filter. Try a different search, or add a new override."
-          minWidth="min-w-[720px]"
-        />
-        <Pagination pager={pager} label="paths" />
+        {!editing && (
+          <>
+            <DataTable
+              columns={columns}
+              rows={pager.visible}
+              getKey={(p) => p}
+              empty="No paths match this filter. Try a different search, or add a new override."
+              minWidth="min-w-[720px]"
+            />
+            <Pagination pager={pager} label="paths" />
+          </>
+        )}
       </Card>
 
       <p className="text-xs text-muted-foreground">

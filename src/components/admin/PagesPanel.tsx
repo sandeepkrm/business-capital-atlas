@@ -387,37 +387,41 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
           }
         />
 
-        <Toolbar>
-          <SearchInput
-            value={q}
-            onChange={setQ}
-            placeholder={`Search ${kind === "post" ? "posts" : "pages"} by title or slug`}
-          />
-          <FilterSelect
-            label="Status"
-            value={status}
-            onChange={setStatus}
-            options={[
-              { value: "all", label: "All statuses" },
-              { value: "published", label: "Published" },
-              { value: "draft", label: "Drafts" },
-            ]}
-          />
-          <FilterSelect
-            label="Sort"
-            value={sort}
-            onChange={setSort}
-            options={[
-              { value: "updated", label: "Last updated" },
-              { value: "title", label: "Title A–Z" },
-            ]}
-          />
-        </Toolbar>
+        {!edit && (
+          <>
+            <Toolbar>
+              <SearchInput
+                value={q}
+                onChange={setQ}
+                placeholder={`Search ${kind === "post" ? "posts" : "pages"} by title or slug`}
+              />
+              <FilterSelect
+                label="Status"
+                value={status}
+                onChange={setStatus}
+                options={[
+                  { value: "all", label: "All statuses" },
+                  { value: "published", label: "Published" },
+                  { value: "draft", label: "Drafts" },
+                ]}
+              />
+              <FilterSelect
+                label="Sort"
+                value={sort}
+                onChange={setSort}
+                options={[
+                  { value: "updated", label: "Last updated" },
+                  { value: "title", label: "Title A–Z" },
+                ]}
+              />
+            </Toolbar>
 
-        {listMsg && (
-          <p role="status" className="mx-4 mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">
-            {listMsg}
-          </p>
+            {listMsg && (
+              <p role="status" className="mx-4 mb-3 rounded-lg bg-secondary px-3 py-2 text-sm">
+                {listMsg}
+              </p>
+            )}
+          </>
         )}
 
         {edit && (
@@ -687,18 +691,22 @@ export function PagesPanel({ kind }: { kind: "page" | "post" }) {
           </div>
         )}
 
-        <DataTable
-          columns={columns}
-          rows={pager.visible}
-          getKey={(r) => r.id ?? r.slug}
-          empty={
-            rows.length
-              ? "No entries match these filters. Try clearing the search or status filter."
-              : `No ${kind === "post" ? "posts" : "pages"} yet. Use the Add new button to create the first one.`
-          }
-          minWidth="min-w-[820px]"
-        />
-        <Pagination pager={pager} label={kind === "post" ? "posts" : "pages"} />
+        {!edit && (
+          <>
+            <DataTable
+              columns={columns}
+              rows={pager.visible}
+              getKey={(r) => r.id ?? r.slug}
+              empty={
+                rows.length
+                  ? "No entries match these filters. Try clearing the search or status filter."
+                  : `No ${kind === "post" ? "posts" : "pages"} yet. Use the Add new button to create the first one.`
+              }
+              minWidth="min-w-[820px]"
+            />
+            <Pagination pager={pager} label={kind === "post" ? "posts" : "pages"} />
+          </>
+        )}
       </Card>
 
       {kind === "page" && (
