@@ -7,6 +7,13 @@
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
 
 export default defineConfig({
+  // Poll the file system so edits are always picked up, even when native file
+  // events are not delivered (network drives, sandboxes and some Windows setups).
+  vite: {
+    server: {
+      watch: { usePolling: true, interval: 400 },
+    },
+  },
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
     // nitro/vite builds from this
