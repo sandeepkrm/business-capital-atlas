@@ -2,7 +2,7 @@
 
 namespace Tests\Feature;
 
-use App\Models\{ChatConversation,CmsPage,Enquiry,Lender,User,UserRole,WhatsAppFlowSetting};
+use App\Models\{ChatConversation,CmsPage,Enquiry,Lender,NavItem,User,UserRole,WhatsAppFlowSetting};
 use Database\Seeders\DatabaseSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -61,6 +61,39 @@ class ApiMigrationTest extends TestCase
         $fresh = $page->fresh();
         $this->assertSame('Can I apply?', $fresh->faqs[0]['question']);
         $this->assertSame('Updated section', $fresh->sections[0]['heading']);
+    }
+
+    public function test_navigation_footer_visibility_is_public_and_saved_from_admin(): void
+    {
+        NavItem::create(['menu' => 'Loans', 'section' => 'Business loans', 'label' => 'Business loans', 'href' => '/business-loans', 'sort_order' => 1, 'visible' => true, 'visible_in_footer' => true]);
+        NavItem::create(['menu' => 'Resources', 'section' => null, 'label' => 'Blog', 'href' => '/blog', 'sort_order' => 2, 'visible' => true, 'visible_in_footer' => false]);
+        NavItem::create(['menu' => 'Company', 'section' => null, 'label' => 'Hidden page', 'href' => '/hidden', 'sort_order' => 3, 'visible' => false, 'visible_in_footer' => true]);
+
+        $this->getJson('/api/v1/site')
+            ->assertOk()
+            ->assertJsonCount(3, 'nav')
+            ->assertJsonPath('nav.0.visible', true)
+            ->assertJsonPath('nav.0.visible_in_footer', true)
+            ->assertJsonPath('nav.1.visible', true)
+            ->assertJsonPath('nav.1.visible_in_footer', false)
+            ->assertJsonPath('nav.2.visible', false)
+            ->assertJsonPath('nav.2.visible_in_footer', true);
+
+        $admin = User::create(['name' => 'Nav Admin', 'email' => 'nav@example.com', 'password' => 'a-secure-password']);
+        UserRole::create(['user_id' => $admin->id, 'role' => 'admin']);
+        $id = NavItem::where('href', '/blog')->firstOrFail()->id;
+
+        $this->actingAs($admin)->putJson('/api/v1/admin/navigation/'.$id, [
+            'menu' => 'Resources',
+            'section' => null,
+            'label' => 'Blog',
+            'href' => '/blog',
+            'sort_order' => 2,
+            'visible' => true,
+            'visible_in_footer' => true,
+        ])->assertOk()->assertJsonPath('data.visible_in_footer', 1);
+
+        $this->assertTrue((bool) NavItem::where('href', '/blog')->firstOrFail()->visible_in_footer);
     }
 
     public function test_public_form_creates_record_only_after_validation(): void

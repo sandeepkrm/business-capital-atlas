@@ -50,7 +50,7 @@ Every `/admin/*` route requires `auth:sanctum` and `admin` or `editor` via `Ensu
 
 - Public forms enforce the existing field limits, consent requirement, and honeypot; their tables have no public read endpoint.
 - Visitors can only access chat records using a matching visitor token. They cannot query staff APIs or database tables.
-- CMS/public reads expose published pages, visible lenders and visible navigation only.
+- CMS/public reads expose published pages, visible lenders and visible navigation only. Navigation rows also include `visible_in_footer`; the public footer renders only visible items with that flag enabled, grouped by Column (or Menu). Header menus ignore the footer flag.
 - `pages` rows accept optional `hero`, `cta`, `faqs` and `sections` JSON payloads (see [dynamic pages](dynamic-pages.md)). The admin API returns them decoded as arrays/objects; older rows return `null` and render the default layout.
 - Realtime subscriptions have been replaced in the UI with short polling: leads every eight seconds, inbox every three seconds. Reverb/SSE can replace polling if deployment requirements justify it.
 - Error responses use Laravel's JSON validation format (`message`, `errors`); chat/advisor errors also include `error` for their user-facing handlers.

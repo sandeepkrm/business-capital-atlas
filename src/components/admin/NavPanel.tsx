@@ -24,6 +24,7 @@ type Row = {
   href: string;
   sort_order: number;
   visible: boolean;
+  visible_in_footer: boolean;
 };
 
 const cellInput = "w-full min-w-[8rem] rounded-lg border bg-background px-2 py-1.5 text-sm";
@@ -41,7 +42,11 @@ export function NavPanel() {
 
   async function load(): Promise<Row[]> {
     const data = await adminList<Row>("navigation");
-    const list = (data ?? []) as Row[];
+    const list = ((data ?? []) as Row[]).map((row) => ({
+      ...row,
+      visible: Boolean(row.visible),
+      visible_in_footer: Boolean(row.visible_in_footer),
+    }));
     setRows(list);
     return list;
   }
@@ -67,6 +72,7 @@ export function NavPanel() {
           href: r.href,
           sort_order: r.sort_order,
           visible: r.visible,
+          visible_in_footer: r.visible_in_footer,
         },
         r.id,
       );
@@ -99,6 +105,7 @@ export function NavPanel() {
       href: "/",
       sort_order: max + 1,
       visible: true,
+      visible_in_footer: false,
     });
     setMsg(null);
     setListMsg(null);
@@ -135,6 +142,7 @@ export function NavPanel() {
         href,
         sort_order: Number(draft.sort_order) || 0,
         visible: draft.visible,
+        visible_in_footer: draft.visible_in_footer,
       });
       const savedLabel = created?.label ?? label;
       const savedMenu = created?.menu ?? menuName;
@@ -256,6 +264,20 @@ export function NavPanel() {
       ),
     },
     {
+      key: "visible_in_footer",
+      header: "In footer",
+      headClassName: "text-center",
+      className: "text-center",
+      cell: (r) => (
+        <input
+          type="checkbox"
+          aria-label={`Visible in footer: ${r.label}`}
+          checked={r.visible_in_footer}
+          onChange={(e) => update(r.id, { visible_in_footer: e.target.checked })}
+        />
+      ),
+    },
+    {
       key: "actions",
       header: "",
       cell: (r) => (
@@ -284,7 +306,7 @@ export function NavPanel() {
       <Card>
         <CardHeader
           title="Navigation menu"
-          description={`${rows.length} items · ${rows.filter((r) => r.visible).length} visible. Top-level Menu names become dropdowns; items with a Column appear as mega-menu columns.`}
+          description={`${rows.length} items · ${rows.filter((r) => r.visible).length} visible · ${rows.filter((r) => r.visible_in_footer).length} in footer. Top-level Menu names become dropdowns; items with a Column appear as mega-menu columns.`}
           actions={
             draft ? (
               <button
@@ -402,14 +424,24 @@ export function NavPanel() {
                   onChange={(e) => setDraft({ ...draft, sort_order: Number(e.target.value) })}
                 />
               </Field>
-              <label className="flex items-end gap-2 pb-2 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  checked={draft.visible}
-                  onChange={(e) => setDraft({ ...draft, visible: e.target.checked })}
-                />
-                Visible on site
-              </label>
+              <div className="flex flex-wrap items-center gap-4 pb-2">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={draft.visible}
+                    onChange={(e) => setDraft({ ...draft, visible: e.target.checked })}
+                  />
+                  Visible on site
+                </label>
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <input
+                    type="checkbox"
+                    checked={draft.visible_in_footer}
+                    onChange={(e) => setDraft({ ...draft, visible_in_footer: e.target.checked })}
+                  />
+                  Visible in footer
+                </label>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-3 border-t px-5 py-4">
@@ -453,7 +485,8 @@ export function NavPanel() {
 
       <p className="text-xs text-muted-foreground">
         Tip: order controls the sequence inside each dropdown. Use the Visibility checkbox to hide a
-        link without deleting it.
+        link without deleting it, and “In footer” to include it in the footer navigation. Footer
+        links are grouped by Column, then Menu.
       </p>
     </div>
   );

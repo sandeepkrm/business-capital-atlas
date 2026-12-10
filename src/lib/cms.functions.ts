@@ -10,6 +10,8 @@ export type NavItem = {
   label: string;
   href: string;
   sort_order: number;
+  visible?: boolean;
+  visible_in_footer?: boolean;
 };
 export type SeoOverride = {
   path: string;
