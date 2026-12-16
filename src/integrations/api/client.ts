@@ -9,8 +9,16 @@ export class ApiError extends Error {
 const configuredBase = import.meta.env["VITE_API_URL"] || (typeof window === "undefined" ? process.env["API_URL"] : "") || "";
 export const apiBaseUrl = configuredBase.replace(/\/+$/, "");
 
+function getApiBase() {
+  if (apiBaseUrl) return apiBaseUrl;
+  if (import.meta.env.PROD) {
+    throw new ApiError("Set VITE_API_URL (browser) and API_URL (server) to the deployed API origin.", 500);
+  }
+  return typeof window === "undefined" ? "http://127.0.0.1:8000" : window.location.origin;
+}
+
 function apiUrl(path: string) {
-  const base = apiBaseUrl || (typeof window === "undefined" ? "http://127.0.0.1:8000" : window.location.origin);
+  const base = getApiBase();
   return `${base}/api/v1${path.startsWith("/") ? path : `/${path}`}`;
 }
 
@@ -28,12 +36,16 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
 }
 
 export function adminRequest<T>(path: string, init: RequestInit = {}) {
+  const method = (init.method || "GET").toUpperCase();
+  if (typeof window !== "undefined" && !["GET", "HEAD", "OPTIONS"].includes(method)) {
+    return ensureCsrfCookie().then(() => apiRequest<T>(`/admin${path}`, init));
+  }
   return apiRequest<T>(`/admin${path}`, init);
 }
 
 export async function ensureCsrfCookie() {
   if (typeof window === "undefined") return;
-  const base = apiBaseUrl || window.location.origin;
+  const base = getApiBase();
   const response = await fetch(`${base}/sanctum/csrf-cookie`, { credentials: "include" });
   if (!response.ok) throw new ApiError("Could not initialize a secure admin session.", response.status);
 }
