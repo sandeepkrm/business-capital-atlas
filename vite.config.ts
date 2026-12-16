@@ -5,6 +5,10 @@
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { loadEnv } from "vite";
+
+const env = loadEnv("development", process.cwd(), "");
+const apiTarget = env.API_URL || process.env.API_URL || "http://localhost:8000";
 
 export default defineConfig({
   // Poll the file system so edits are always picked up, even when native file
@@ -12,6 +16,11 @@ export default defineConfig({
   vite: {
     server: {
       watch: { usePolling: true, interval: 400 },
+      // Keep browser API and Sanctum cookie requests same-origin in local dev.
+      proxy: {
+        "/api": { target: apiTarget, changeOrigin: true },
+        "/sanctum": { target: apiTarget, changeOrigin: true },
+      },
     },
   },
   tanstackStart: {

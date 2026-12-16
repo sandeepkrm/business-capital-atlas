@@ -5,11 +5,12 @@ export class ApiError extends Error {
   }
 }
 
+// Set VITE_API_URL for browser requests and API_URL for TanStack SSR requests.
 const configuredBase = import.meta.env["VITE_API_URL"] || (typeof window === "undefined" ? process.env["API_URL"] : "") || "";
 export const apiBaseUrl = configuredBase.replace(/\/+$/, "");
 
 function apiUrl(path: string) {
-  const base = apiBaseUrl || (typeof window !== "undefined" ? window.location.origin : "http://127.0.0.1:8000");
+  const base = apiBaseUrl || (typeof window === "undefined" ? "http://127.0.0.1:8000" : window.location.origin);
   return `${base}/api/v1${path.startsWith("/") ? path : `/${path}`}`;
 }
 
