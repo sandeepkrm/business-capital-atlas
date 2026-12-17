@@ -195,12 +195,12 @@
     margin-top: 0;
   }
   & p {
-    margin-top: 1.1rem;
-    line-height: 1.8;
+    margin-top: 0.5rem;
+    line-height: 1.4;
     color: var(--cms-prose-body);
   }
   & h2 {
-    margin-top: 2.6rem;
+    margin-top: 1.2rem;
     font-size: 1.6rem;
     font-weight: 600;
     line-height: 1.2;
@@ -217,7 +217,7 @@
   & p + h2,
   & ul + h2,
   & ol + h2 {
-    margin-top: 2.2rem;
+    margin-top: 1.2rem;
   }
   & a {
     color: var(--cms-prose-link);

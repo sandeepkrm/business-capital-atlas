@@ -442,13 +442,13 @@ function AuthCard({ onAuthenticated }: { onAuthenticated: (user: StaffUser) => v
             New accounts do not receive CMS access automatically. An admin must grant your role.
           </p>
         )}
-        <button
+        {/* <button
           type="button"
           onClick={() => setMode(mode === "in" ? "up" : "in")}
           className="w-full text-sm text-signal"
         >
           {mode === "in" ? "First time? Create an account" : "Have an account? Sign in"}
-        </button>
+        </button> */}
       </form>
     </div>
   );
