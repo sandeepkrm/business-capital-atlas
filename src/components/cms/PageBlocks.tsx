@@ -265,7 +265,7 @@ export function CmsContent({
           className={
             headings.length >= 2
               ? "grid gap-10 lg:grid-cols-[minmax(0,1fr)_17rem]"
-              : "mx-auto max-w-4xl"
+              : "mx-auto max-w-0xl"
           }
         >
           <article className="rounded-[1.75rem] border bg-card p-6 shadow-sm md:p-10">
