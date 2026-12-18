@@ -84,7 +84,7 @@ function Partners() {
                 </label>
                 <label className="text-sm font-medium sm:col-span-2">FCA firm reference number (if applicable)<input name="fca_number" className={`${field} mt-1`} /></label>
                 <label className="text-sm font-medium sm:col-span-2">Tell us about your business<textarea name="message" rows={4} className={`${field} mt-1`} /></label>
-                <label className="flex gap-3 text-sm text-muted-foreground sm:col-span-2"><input name="consent" type="checkbox" required className="mt-1" />I agree to FundingCompany using these details to respond to my application, as described in the <Link to="/legal" className="text-signal underline">privacy notice</Link>.</label>
+                <label className="flex gap-3 text-sm text-muted-foreground sm:col-span-2"><input name="consent" type="checkbox" required className="mt-1" />I agree to FundingCompany using these details to respond to my application.</label>
                 {state.s === "error" && <p role="alert" className="text-sm text-destructive sm:col-span-2">{state.err}</p>}
                 <button disabled={state.s === "sending"} className="btn-primary disabled:opacity-60 sm:col-span-2">{state.s === "sending" ? "Sending…" : "Submit application"}</button>
               </form>

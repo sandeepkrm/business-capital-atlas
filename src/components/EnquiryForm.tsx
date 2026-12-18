@@ -1,4 +1,3 @@
-import { Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { CheckCircle2 } from "lucide-react";
 import { useState } from "react";
@@ -83,7 +82,7 @@ export function EnquiryForm({ defaultAmount = "", defaultPurpose = "", source = 
       <label className="text-sm font-medium">Email *<input name="email" required type="email" autoComplete="email" className={`${field} mt-1`} /></label>
       <label className="text-sm font-medium">Phone<input name="phone" type="tel" autoComplete="tel" className={`${field} mt-1`} /></label>
       <label className="text-sm font-medium sm:col-span-2">Anything else we should know?<textarea name="message" rows={3} className={`${field} mt-1`} /></label>
-      <label className="flex gap-3 text-sm text-muted-foreground sm:col-span-2"><input name="consent" required type="checkbox" className="mt-1" />I agree to FundingCompany using these details to respond to my enquiry, as described in the <Link to="/legal" className="text-signal underline">privacy notice</Link>.</label>
+      <label className="flex gap-3 text-sm text-muted-foreground sm:col-span-2"><input name="consent" required type="checkbox" className="mt-1" />I agree to FundingCompany using these details to respond to my enquiry.</label>
       {state.status === "error" && <p role="alert" className="text-sm text-destructive sm:col-span-2">{state.error}</p>}
       <button disabled={state.status === "sending"} className="btn-primary disabled:opacity-60 sm:col-span-2">{state.status === "sending" ? "Sending…" : "Submit enquiry"}</button>
       <p className="text-xs text-muted-foreground sm:col-span-2">Your details are sent securely and stored only to respond to your enquiry. FundingCompany is not a lender; any finance is subject to status and lender criteria.</p>
