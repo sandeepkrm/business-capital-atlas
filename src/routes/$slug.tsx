@@ -158,15 +158,7 @@ function ServicePage() {
       <CmsArticle page={cms} crumbs={[{ name: cms.title, path: `/${cms.slug}` }]} showRisk={!!svc}>
         {svc && (
           <>
-            <section className="container-x max-w-3xl pb-4">
-              <QuoteStart />
-            </section>
-            <Section tone="muted" eyebrow="Calculator" title="Estimate your costs today">
-              <Calculator mode={calcMode(svc.slug)} />
-              <div className="mt-6">
-                <RiskNotice variant="compact" />
-              </div>
-            </Section>
+
             {lenders.some((l) => l.products.includes(svc.slug)) && (
               <Section
                 eyebrow="Lender directory"
@@ -175,6 +167,12 @@ function ServicePage() {
                 <LenderList lenders={lenders.filter((l) => l.products.includes(svc.slug))} />
               </Section>
             )}
+            <Section tone="muted" eyebrow="Calculator" title="Estimate your costs today">
+              <Calculator mode={calcMode(svc.slug)} />
+              <div className="mt-6">
+                <RiskNotice variant="compact" />
+              </div>
+            </Section>
           </>
         )}
       </CmsArticle>

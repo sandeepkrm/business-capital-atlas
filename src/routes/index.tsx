@@ -60,6 +60,11 @@ const fit = [
   { icon: ShieldCheck, t: "Credit profile", d: "Business and director credit history are typically reviewed." },
 ];
 
+const toolCards = [
+  { icon: CalcIcon, title: "Repayment calculators", desc: "Estimate loan, invoice and asset finance costs in seconds.", cta: "Estimate repayments", to: "/business-loan-calculator" as const },
+  { icon: BadgeCheck, title: "Eligibility guide", desc: "See what providers typically check before you apply.", cta: "Read the guide", to: "/eligibility-guide" as const },
+];
+
 
 function Home() {
   const lenders = Route.useLoaderData();
@@ -149,11 +154,11 @@ function Home() {
               })}
             </div>
           </div>
-          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="mt-10 flex flex-wrap justify-center gap-4">
             {items.map((s) => {
               const I = serviceIcon(s.slug);
               return (
-                <Link key={s.slug} to="/$slug" params={{ slug: s.slug }} className="group flex flex-col rounded-2xl bg-card p-6 transition hover:-translate-y-1 hover:shadow-xl">
+                <Link key={s.slug} to="/$slug" params={{ slug: s.slug }} className="group flex min-w-0 flex-[0_0_100%] flex-col rounded-2xl bg-card p-6 transition hover:-translate-y-1 hover:shadow-xl sm:flex-[0_0_calc((100%_-_1rem_-_1px)_/_2)] lg:flex-[0_0_calc((100%_-_3rem_-_1px)_/_4)]">
                   <span className="grid h-12 w-12 place-items-center rounded-xl bg-secondary text-signal transition group-hover:bg-accent group-hover:text-foreground"><I className="h-6 w-6" /></span>
                   <h3 className="mt-4 text-lg font-semibold">{s.name}</h3>
                   <p className="mt-2 line-clamp-2 text-sm text-muted-foreground">{s.description}</p>
@@ -184,23 +189,25 @@ function Home() {
       {/* AI advisor + tools */}
       <section className="container-x pb-20">
         <div className="grid gap-4 lg:grid-cols-[1.4fr_1fr_1fr]">
-          <Link to="/funding-advisor" className="hero-glow group relative overflow-hidden rounded-3xl p-8">
+          <Link to="/funding-advisor" className="hero-glow group relative flex flex-col overflow-hidden rounded-3xl p-8">
             <Bot aria-hidden className="absolute -bottom-8 -right-8 h-48 w-48 opacity-10" />
             <p className="eyebrow !text-accent">New · AI Funding Advisor</p>
             <h3 className="mt-3 max-w-md text-3xl font-semibold">Describe your business. Get funding routes worth exploring.</h3>
             <p className="mt-3 max-w-md opacity-80">Plus what lenders may look at and the questions to ask them.</p>
-            <span className="btn-primary mt-6">Try the advisor <ArrowRight className="h-4 w-4" /></span>
+            <div className="mt-auto pt-6">
+              <span className="btn-primary">Try the advisor <ArrowRight className="h-4 w-4" /></span>
+            </div>
           </Link>
-          <Link to="/business-loan-calculator" className="group rounded-3xl border bg-card p-8 transition hover:shadow-xl">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-accent"><CalcIcon className="h-6 w-6" /></span>
-            <h3 className="mt-5 text-xl font-semibold">Repayment calculators</h3>
-            <p className="mt-2 text-sm text-muted-foreground">Estimate loan, invoice and asset finance costs in seconds.</p>
-          </Link>
-          <Link to="/eligibility-guide" className="group rounded-3xl border bg-card p-8 transition hover:shadow-xl">
-            <span className="grid h-12 w-12 place-items-center rounded-xl bg-accent"><BadgeCheck className="h-6 w-6" /></span>
-            <h3 className="mt-5 text-xl font-semibold">Eligibility guide</h3>
-            <p className="mt-2 text-sm text-muted-foreground">See what providers typically check before you apply.</p>
-          </Link>
+          {toolCards.map(({ icon: I, title, desc, cta, to }) => (
+            <Link key={to} to={to} className="group flex flex-col rounded-3xl border bg-card p-8 transition hover:shadow-xl">
+              <span className="grid h-12 w-12 place-items-center rounded-xl bg-accent"><I className="h-6 w-6" /></span>
+              <h3 className="mt-5 text-xl font-semibold">{title}</h3>
+              <p className="mt-2 text-sm text-muted-foreground">{desc}</p>
+              <div className="mt-auto pt-6">
+                <span className="btn-primary">{cta} <ArrowRight className="h-4 w-4" /></span>
+              </div>
+            </Link>
+          ))}
         </div>
       </section>
 

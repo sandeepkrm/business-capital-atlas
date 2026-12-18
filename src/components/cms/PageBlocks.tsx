@@ -155,12 +155,12 @@ export function CmsHero({ page, crumbs }: { page: CmsPageRow; crumbs: Crumb[] })
         <div className="absolute inset-x-0 bottom-0 h-32 bg-gradient-to-t from-ink to-transparent" />
       </div>
 
-      <div className="container-x relative py-14 md:py-20 lg:py-24">
+      <div className="container-x relative py-5 md:py-6 lg:py-7">
         <Breadcrumbs items={crumbs} />
 
         <div
           className={
-            image ? "mt-8 grid items-center gap-12 lg:grid-cols-[1.12fr_0.88fr]" : "mt-8 max-w-4xl"
+            image ? "mt-3 grid items-center gap-12 lg:grid-cols-[1.12fr_0.88fr]" : "mt-3 max-w-4xl"
           }
         >
           <div className="animate-reveal">
@@ -170,11 +170,11 @@ export function CmsHero({ page, crumbs }: { page: CmsPageRow; crumbs: Crumb[] })
                 {eyebrow}
               </p>
             )}
-            <h1 className="mt-5 text-balance text-4xl font-semibold leading-[1.04] md:text-5xl lg:text-6xl">
+            <h1 className="mt-3 text-balance text-4xl font-semibold leading-[1.04] md:text-5xl lg:text-6xl">
               {page.title}
             </h1>
             {page.excerpt && (
-              <p className="mt-5 max-w-2xl text-lg leading-relaxed text-white/75">{page.excerpt}</p>
+              <p className="mt-3 max-w-2xl text-lg leading-relaxed text-white/75">{page.excerpt}</p>
             )}
             {highlights.length > 0 && (
               <ul className="mt-7 flex flex-wrap gap-x-6 gap-y-2 text-sm text-white/85">
@@ -198,7 +198,6 @@ export function CmsHero({ page, crumbs }: { page: CmsPageRow; crumbs: Crumb[] })
                 </CmsLink>
               )}
             </div>
-            {meta && <p className="mt-7 text-sm text-white/60">{meta}</p>}
           </div>
 
           {image && (
@@ -277,11 +276,7 @@ export function CmsContent({
             <div className="mt-6">
               <Markdown>{body}</Markdown>
             </div>
-            {showRisk && (
-              <div className="mt-10">
-                <RiskNotice />
-              </div>
-            )}
+
           </article>
 
           {headings.length >= 2 && (
@@ -342,7 +337,7 @@ export function CmsExtraSections({ sections }: { sections?: CmsSection[] | null 
             <div className="container-x py-14 md:py-20">
               <div
                 className={
-                  image ? "grid items-center gap-10 lg:grid-cols-2 lg:gap-16" : "mx-auto max-w-3xl"
+                  image ? "grid items-center gap-10 lg:grid-cols-2 lg:gap-16" : "mx-auto max-w-6xl"
                 }
               >
                 <div className={image && !imageRight ? "lg:order-2" : ""}>

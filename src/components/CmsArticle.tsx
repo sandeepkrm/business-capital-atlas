@@ -38,9 +38,9 @@ export function CmsArticle({
     <Page>
       <CmsHero page={page} crumbs={crumbs} />
       <CmsContent page={page} showRisk={showRisk} />
-      {children}
       <CmsExtraSections sections={page.sections} />
       <CmsFaqBlock faqs={page.faqs} />
+      {children}
       <CmsCtaBlock cta={page.cta} />
     </Page>
   );
